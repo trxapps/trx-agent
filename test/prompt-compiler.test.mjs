@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { compilePrompt, sendResponsesRequest } from "../src/prompt-compiler.mjs";
 
 const sample = JSON.parse(readFileSync(new URL("../examples/minimal-prompt.json", import.meta.url), "utf8"));
-const prompt = () => structuredClone(sample);
+const prompt = () => { const value = structuredClone(sample); value.openai.model = "gpt-6.3-astra"; value.openai.api = "responses"; value.openai.instructions_source = "compiled_prompt"; value.openai.input_mapping = "responses_input_items"; value.openai.tool_mode = "none"; value.openai.response_format_mode = "text"; return value; };
 
 test("compiles a contract-shaped v2.0.0 prompt into Responses API body", () => {
   const p = prompt();
