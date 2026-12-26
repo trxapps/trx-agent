@@ -22,3 +22,13 @@ test("reuses session history on later turns without sharing sessions", async () 
   assert.equal(requests[1].input[2].content[0].text, "Follow up");
   assert.equal(manager.get("chat-a").messages.length, 4);
 });
+
+test("evaluates configured quality criteria and emits a controlled revision plan", async () => {
+  const p = structuredClone(prompt);
+  p.evaluation.quality_criteria.push({ criterion: "clarity", description: "Clear answer", weight: 1, required: true });
+  const result = await runAgent({ prompt: p, schema, apiKey: "test", qualityEvaluator: async () => [{ criterion: "clarity", score: 40, weight: 1 }], fetchImpl: async () => ({ ok: true, json: async () => ({ id: "quality-1", status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "READY" }] }] }) }) });
+  assert.equal(result.evaluation.passed, false);
+  assert.equal(result.evaluation.quality.score, 40);
+  assert.equal(result.revision_plan.automaticRevision, false);
+  assert.equal(result.revision_plan.requiresHumanReview, true);
+});
