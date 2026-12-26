@@ -1,4 +1,5 @@
 import { compilePrompt, sendResponsesRequest } from "./prompt-compiler.mjs";
+import { evaluateRuntimeResult, createRevisionPlan } from "./runtime-evaluation.mjs";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
@@ -10,16 +11,34 @@ export function validatePrompt(value, schema) {
     const types = Array.isArray(rule.type) ? rule.type : [rule.type];
     const validType = types.some((type) => type === "null" ? data === null : type === "array" ? Array.isArray(data) : type === "object" ? isObject(data) : type === "integer" ? Number.isInteger(data) : type === "number" ? typeof data === "number" && Number.isFinite(data) : type === "string" ? typeof data === "string" : type === "boolean" ? typeof data === "boolean" : true);
     if (!validType) { errors.push(path + ": expected " + types.join("|")); return; }
-    if (rule.enum && !rule.enum.includes(data)) errors.push(path + ": value is not in enum");
+    if (rule.enum && !rule.enum.some((item) => JSON.stringify(item) === JSON.stringify(data))) errors.push(path + ": value is not in enum");
+    if (own(rule, "const") && data !== rule.const) errors.push(path + ": value does not match const");
+    if (typeof data === "string") {
+      if (Number.isInteger(rule.minLength) && data.length < rule.minLength) errors.push(path + ": shorter than minLength");
+      if (Number.isInteger(rule.maxLength) && data.length > rule.maxLength) errors.push(path + ": longer than maxLength");
+      if (rule.pattern && !(new RegExp(rule.pattern).test(data))) errors.push(path + ": does not match pattern");
+    }
+    if (typeof data === "number") {
+      if (Number.isFinite(rule.minimum) && data < rule.minimum) errors.push(path + ": below minimum");
+      if (Number.isFinite(rule.maximum) && data > rule.maximum) errors.push(path + ": above maximum");
+    }
     if (isObject(data) && rule.type === "object") {
       for (const key of rule.required || []) if (!own(data, key)) errors.push(path + "." + key + ": required property missing");
+      if (Number.isInteger(rule.minProperties) && Object.keys(data).length < rule.minProperties) errors.push(path + ": fewer than minProperties");
+      if (Number.isInteger(rule.maxProperties) && Object.keys(data).length > rule.maxProperties) errors.push(path + ": more than maxProperties");
       for (const [key, child] of Object.entries(data)) {
         if (!own(rule.properties || {}, key)) {
           if (rule.additionalProperties === false) errors.push(path + "." + key + ": unexpected property");
+          else if (isObject(rule.additionalProperties)) visit(child, rule.additionalProperties, path + "." + key);
         } else visit(child, rule.properties[key], path + "." + key);
       }
     }
-    if (Array.isArray(data) && rule.type === "array" && rule.items) data.forEach((item, index) => visit(item, rule.items, path + "[" + index + "]"));
+    if (Array.isArray(data) && rule.type === "array") {
+      if (Number.isInteger(rule.minItems) && data.length < rule.minItems) errors.push(path + ": fewer than minItems");
+      if (Number.isInteger(rule.maxItems) && data.length > rule.maxItems) errors.push(path + ": more than maxItems");
+      if (rule.uniqueItems && new Set(data.map((item) => JSON.stringify(item))).size !== data.length) errors.push(path + ": items are not unique");
+      if (rule.items) data.forEach((item, index) => visit(item, rule.items, path + "[" + index + "]"));
+    }
   }
   visit(value, schema, "$");
   return errors;
@@ -35,14 +54,23 @@ function toolDeclarations(prompt) {
   return new Map(prompt.tools.available_tools.filter((tool) => tool.type === "function").map((tool) => [tool.name, tool]));
 }
 
-function requiresApproval(tool, prompt) {
-  const sideEffect = tool.permission !== "read_only";
-  return tool.approval_required || (sideEffect && prompt.tools.permissions.require_approval_for_side_effects);
+function permissionRank(permission) {
+  return ({ read_only: 0, write: 1, external_side_effect: 2 })[permission] ?? 2;
+}
+
+function requiresApproval(tool, prompt, registryTool) {
+  const permission = permissionRank(registryTool?.permission) > permissionRank(tool.permission) ? registryTool.permission : tool.permission;
+  return { required: tool.approval_required || (permission !== "read_only" && prompt.tools.permissions.require_approval_for_side_effects), permission };
+}
+
+function messageContent(text) {
+  return [{ type: "input_text", text: String(text) }];
 }
 
 export async function runAgent({
-  prompt, schema, apiKey, fetchImpl, toolHandlers = {}, approveToolCall,
-  outputSchema, maxTurns = 8, signal
+  prompt, schema, apiKey, fetchImpl, toolHandlers = {}, toolRegistry, approveToolCall,
+  outputSchema, maxTurns = 8, signal, conversationManager, sessionId, userInput,
+  evaluate = true
 } = {}) {
   if (!schema) throw new Error("agent-schema.json v2.0.0 is required.");
   const validationErrors = validatePrompt(prompt, schema);
@@ -52,26 +80,55 @@ export async function runAgent({
     throw error;
   }
   if (!Number.isInteger(maxTurns) || maxTurns < 1) throw new Error("maxTurns must be a positive integer.");
+  if ((conversationManager && !sessionId) || (!conversationManager && sessionId)) throw new Error("conversationManager and sessionId must be supplied together.");
   const declarations = toolDeclarations(prompt);
   const baseRequest = compilePrompt(prompt, { outputSchema });
+  let session = conversationManager ? conversationManager.get(sessionId) : null;
+  if (conversationManager && !session) throw new Error("Conversation session " + sessionId + " not found.");
+  if (session?.messages.length && !userInput) throw new Error("userInput is required to continue an existing conversation session.");
+  if (session?.messages.length) {
+    baseRequest.input = [
+      ...session.messages.map((message) => ({ role: message.role, content: typeof message.content === "string" ? messageContent(message.content) : message.content })),
+      { role: "user", content: messageContent(userInput) }
+    ];
+  } else if (userInput) {
+    baseRequest.input = [...baseRequest.input, { role: "user", content: messageContent(userInput) }];
+  }
+
   let response = await sendResponsesRequest(baseRequest, { apiKey, fetchImpl });
   let turns = 1;
-
   while (true) {
     if (response.status !== "completed") {
       return { status: response.status || "incomplete", response, output_text: extractOutputText(response), turns };
     }
     const calls = (response.output || []).filter((item) => item.type === "function_call");
     if (!calls.length) {
-      return { status: "completed", response, output_text: extractOutputText(response), turns };
+      const output_text = extractOutputText(response);
+      let evaluationResult;
+      let revisionPlan;
+      if (evaluate) {
+        evaluationResult = evaluateRuntimeResult({ output: output_text, control: prompt.control, evaluation: prompt.evaluation });
+        if (!evaluationResult.passed) revisionPlan = createRevisionPlan(prompt, evaluationResult);
+      }
+      if (conversationManager) {
+        if (session.messages.length) {
+          conversationManager.append(sessionId, { role: "user", content: userInput });
+        } else {
+          conversationManager.append(sessionId, { role: "user", content: baseRequest.input[0].content });
+          if (userInput) conversationManager.append(sessionId, { role: "user", content: userInput });
+        }
+        conversationManager.append(sessionId, { role: "assistant", content: output_text });
+      }
+      return { status: "completed", response, output_text, turns, ...(evaluationResult ? { evaluation: evaluationResult } : {}), ...(revisionPlan ? { revision_plan: revisionPlan } : {}) };
     }
     if (turns >= maxTurns) throw new Error("GPT Runtime exceeded maxTurns (" + maxTurns + ").");
 
     const prepared = calls.map((call) => {
       const declaration = declarations.get(call.name);
       if (!declaration) throw new Error("Function tool " + call.name + " was called but is not declared in the prompt.");
-      const handler = toolHandlers[call.name];
-      if (typeof handler !== "function") throw new Error("No local handler registered for function tool " + call.name + ".");
+      const registered = toolRegistry?.get(call.name);
+      const handler = registered ? (args, context) => toolRegistry.execute(call.name, args, context) : toolHandlers[call.name];
+      if (typeof handler !== "function") throw new Error("No local or registered adapter handler for function tool " + call.name + ".");
       let args;
       try { args = JSON.parse(call.arguments || "{}"); }
       catch { throw new Error("Function tool " + call.name + " returned malformed JSON arguments."); }
@@ -79,33 +136,30 @@ export async function runAgent({
       const parameterSchema = typeof declaration.parameters.schema === "string" ? JSON.parse(declaration.parameters.schema) : declaration.parameters.schema;
       const argumentErrors = validatePrompt(args, parameterSchema);
       if (argumentErrors.length) throw new Error("Function tool " + call.name + " arguments failed schema validation: " + argumentErrors.slice(0, 5).join("; "));
-      return { call, declaration, handler, args };
+      const approval = requiresApproval(declaration, prompt, registered);
+      return { call, declaration, handler, args, approval };
     });
 
     const pending = [];
     for (const item of prepared) {
-      if (!requiresApproval(item.declaration, prompt)) continue;
+      if (!item.approval.required) continue;
       const approved = typeof approveToolCall === "function"
-        ? await approveToolCall({ name: item.call.name, arguments: item.args, permission: item.declaration.permission, callId: item.call.call_id })
+        ? await approveToolCall({ name: item.call.name, arguments: item.args, permission: item.approval.permission, callId: item.call.call_id })
         : false;
-      if (!approved) pending.push({ tool: item.call.name, arguments: item.args, permission: item.declaration.permission, call_id: item.call.call_id });
+      if (!approved) pending.push({ tool: item.call.name, arguments: item.args, permission: item.approval.permission, call_id: item.call.call_id });
     }
-    if (pending.length) {
-      return { status: "approval_required", response, pending_approvals: pending, output_text: extractOutputText(response), turns };
-    }
+    if (pending.length) return { status: "approval_required", response, pending_approvals: pending, output_text: extractOutputText(response), turns };
 
     const outputs = [];
     for (const item of prepared) {
       try {
-        const value = await item.handler(item.args, { prompt, signal, callId: item.call.call_id });
+        const value = await item.handler(item.args, { prompt, signal, callId: item.call.call_id, permission: item.approval.permission });
         outputs.push({ type: "function_call_output", call_id: item.call.call_id, output: typeof value === "string" ? value : JSON.stringify(value ?? null) });
       } catch (error) {
         outputs.push({ type: "function_call_output", call_id: item.call.call_id, output: JSON.stringify({ error: error?.message || "Tool execution failed" }) });
       }
     }
-
-    const nextRequest = { ...baseRequest, previous_response_id: response.id, input: outputs };
-    response = await sendResponsesRequest(nextRequest, { apiKey, fetchImpl });
+    response = await sendResponsesRequest({ ...baseRequest, previous_response_id: response.id, input: outputs }, { apiKey, fetchImpl });
     turns += 1;
   }
 }
