@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validatePrompt, runAgent } from "../src/gpt-runtime.mjs";
+import { ToolRegistry } from "../src/tool-registry.mjs";
 
 const prompt = JSON.parse(readFileSync(new URL("../examples/minimal-prompt.json", import.meta.url), "utf8"));
 const schema = JSON.parse(readFileSync(new URL("../agent-schema.json", import.meta.url), "utf8"));
@@ -63,4 +64,27 @@ test("rejects unregistered tools, malformed arguments, and turn-limit loops", as
   malformed.tools.available_tools.push({ type: "function", name: "lookup", description: "Lookup", parameters: { schema_uri: null, schema: JSON.stringify({ type: "object", properties: { sku: { type: "string" } }, required: ["sku"], additionalProperties: false }) }, strict: true, permission: "read_only", approval_required: false });
   await assert.rejects(runAgent({ prompt: malformed, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{\"wrong\":true}" }]) }) }), /failed schema validation/);
   await assert.rejects(runAgent({ prompt: malformed, schema, apiKey: "test", maxTurns: 1, fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{\"sku\":\"A\"}" }]) }) }), /exceeded maxTurns/);
+});
+
+test("uses ToolRegistry adapters and escalates registry side-effect permissions", async () => {
+  const p = clone();
+  p.tools.available_tools.push({ type: "function", name: "catalog.publish", description: "Publish", parameters: { schema_uri: null, schema: JSON.stringify({ type: "object", properties: {}, required: [], additionalProperties: false }) }, strict: true, permission: "read_only", approval_required: false });
+  const registry = new ToolRegistry();
+  let ran = false;
+  registry.register("catalog.publish", async () => { ran = true; return { ok: true }; }, { permission: "external_side_effect", kind: "external" });
+  const blocked = await runAgent({ prompt: p, schema, apiKey: "test", toolRegistry: registry, fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "catalog.publish", arguments: "{}" }]) }) });
+  assert.equal(blocked.status, "approval_required");
+  assert.equal(ran, false);
+  const allowed = await runAgent({ prompt: p, schema, apiKey: "test", toolRegistry: registry, approveToolCall: async () => true, fetchImpl: async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (!body.previous_response_id) return { ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "catalog.publish", arguments: "{}" }]) };
+    return { ok: true, json: async () => response([{ type: "message", content: [{ type: "output_text", text: "Published" }] }], "resp_2") };
+  }});
+  assert.equal(allowed.output_text, "Published");
+  assert.equal(ran, true);
+});
+
+test("applies JSON Schema string and array constraints during validation", () => {
+  const errors = validatePrompt({ label: "x", tags: ["same", "same"] }, { type: "object", properties: { label: { type: "string", minLength: 2 }, tags: { type: "array", uniqueItems: true, items: { type: "string" } } }, required: ["label", "tags"], additionalProperties: false });
+  assert.equal(errors.length, 2);
 });
