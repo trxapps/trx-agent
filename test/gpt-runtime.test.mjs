@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validatePrompt, runAgent as executeAgent } from "../src/gpt-runtime.mjs";
 import { ResponsesModelAdapter } from "../src/model-adapter.mjs";
-const runAgent = ({ apiKey, fetchImpl, ...options }) => executeAgent({ ...options, modelAdapter: new ResponsesModelAdapter({ apiKey, fetchImpl }) });
+const runAgent = ({ apiKey, fetchImpl, ...options }) => { const providerPrompt = structuredClone(options.prompt); Object.assign(providerPrompt.openai, { api: "responses", model: "gpt-6.3-astra", instructions_source: "compiled_prompt", input_mapping: "responses_input_items", tool_mode: "none", response_format_mode: "text" }); return executeAgent({ ...options, prompt: providerPrompt, modelAdapter: new ResponsesModelAdapter({ apiKey, fetchImpl }) }); };
 import { ToolRegistry } from "../src/tool-registry.mjs";
 
 const prompt = JSON.parse(readFileSync(new URL("../examples/minimal-prompt.json", import.meta.url), "utf8"));
