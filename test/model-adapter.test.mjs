@@ -72,3 +72,10 @@ test("host adapter returns tool calls to the runtime for permission-checked exec
   assert.deepEqual(JSON.parse(toolResult), { found: true });
   assert.equal(result.turns, 2);
 });
+
+
+test("minimal example defaults to host-native execution without a provider model id", () => {
+  assert.equal(prompt.openai.api, "not_selected");
+  assert.equal(prompt.openai.model, null);
+  assert.equal(prompt.openai.instructions_source, "not_selected");
+});
