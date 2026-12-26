@@ -1,4 +1,4 @@
-const words = (value) => String(value ?? "").trim().split(/\\s+/).filter(Boolean);
+const words = (value) => String(value ?? "").trim().split(/\s+/).filter(Boolean);
 
 export function evaluateRuntimeResult({ output, control = {}, evaluation = {} } = {}) {
   const text = String(output ?? "");
