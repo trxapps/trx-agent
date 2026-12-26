@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validatePrompt, runAgent } from "../src/gpt-runtime.mjs";
+import { validatePrompt, runAgent as executeAgent } from "../src/gpt-runtime.mjs";
+import { ResponsesModelAdapter } from "../src/model-adapter.mjs";
+const runAgent = ({ apiKey, fetchImpl, ...options }) => executeAgent({ ...options, modelAdapter: new ResponsesModelAdapter({ apiKey, fetchImpl }) });
 import { ToolRegistry } from "../src/tool-registry.mjs";
 
 const prompt = JSON.parse(readFileSync(new URL("../examples/minimal-prompt.json", import.meta.url), "utf8"));
@@ -87,4 +89,9 @@ test("uses ToolRegistry adapters and escalates registry side-effect permissions"
 test("applies JSON Schema string and array constraints during validation", () => {
   const errors = validatePrompt({ label: "x", tags: ["same", "same"] }, { type: "object", properties: { label: { type: "string", minLength: 2 }, tags: { type: "array", uniqueItems: true, items: { type: "string" } } }, required: ["label", "tags"], additionalProperties: false });
   assert.equal(errors.length, 2);
+});
+
+
+test("requires an explicitly injected ModelAdapter and does not fall back to API credentials", async () => {
+  await assert.rejects(executeAgent({ prompt: clone(), schema, apiKey: "should-not-enable-fallback", fetchImpl: async () => response([]) }), /A ModelAdapter is required/);
 });
