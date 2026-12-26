@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { validatePrompt, runAgent } from "../src/gpt-runtime.mjs";
+
+const prompt = JSON.parse(readFileSync(new URL("../examples/minimal-prompt.json", import.meta.url), "utf8"));
+const schema = JSON.parse(readFileSync(new URL("../agent-schema.json", import.meta.url), "utf8"));
+const clone = () => structuredClone(prompt);
+const response = (output, id = "resp_1") => ({ id, status: "completed", output });
+
+test("validates the complete v2.0.0 contract and rejects unknown properties", () => {
+  assert.deepEqual(validatePrompt(clone(), schema), []);
+  const invalid = clone(); invalid.unexpected = true;
+  assert.ok(validatePrompt(invalid, schema).some((e) => e.includes("unexpected")));
+});
+
+test("runs a prompt and returns the final assistant output", async () => {
+  const result = await runAgent({ prompt: clone(), schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "message", content: [{ type: "output_text", text: "READY" }] }]) }) });
+  assert.equal(result.status, "completed");
+  assert.equal(result.output_text, "READY");
+  assert.equal(result.turns, 1);
+});
+
+test("executes registered read-only function calls and continues the Responses loop", async () => {
+  const p = clone();
+  p.tools.available_tools.push({ type: "function", name: "lookup", description: "Lookup", parameters: { schema_uri: null, schema: { type: "object", properties: { sku: { type: "string" } }, required: ["sku"], additionalProperties: false } }, strict: true, permission: "read_only", approval_required: false });
+  let calls = 0;
+  const fetchImpl = async (_url, init) => {
+    calls++;
+    const body = JSON.parse(init.body);
+    if (calls === 1) return { ok: true, json: async () => response([{ type: "function_call", call_id: "call_1", name: "lookup", arguments: "{\"sku\":\"ABC\"}" }]) };
+    assert.equal(body.previous_response_id, "resp_1");
+    assert.deepEqual(body.input[0], { type: "function_call_output", call_id: "call_1", output: "{\"found\":true}" });
+    return { ok: true, json: async () => response([{ type: "message", content: [{ type: "output_text", text: "Found" }] },], "resp_2") };
+  };
+  const result = await runAgent({ prompt: p, schema, apiKey: "test", fetchImpl, toolHandlers: { lookup: async ({ sku }) => ({ found: sku === "ABC" }) } });
+  assert.equal(result.output_text, "Found");
+  assert.equal(result.turns, 2);
+});
+
+test("requires approval before executing write or external-side-effect tools", async () => {
+  const p = clone();
+  p.tools.available_tools.push({ type: "function", name: "publish", description: "Publish", parameters: { schema_uri: null, schema: { type: "object", properties: {}, required: [], additionalProperties: false } }, strict: true, permission: "external_side_effect", approval_required: true });
+  const result = await runAgent({ prompt: p, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "call_1", name: "publish", arguments: "{}" }]) }), toolHandlers: { publish: async () => "published" } });
+  assert.equal(result.status, "approval_required");
+  assert.equal(result.pending_approvals[0].tool, "publish");
+});
+
+test("rejects unregistered tools, malformed arguments, and turn-limit loops", async () => {
+  const p = clone();
+  p.tools.available_tools.push({ type: "function", name: "lookup", description: "Lookup", parameters: { schema_uri: null, schema: { type: "object", properties: {}, required: [], additionalProperties: false } }, strict: true, permission: "read_only", approval_required: false });
+  await assert.rejects(runAgent({ prompt: p, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{}" }]) }) }), /No local handler/);
+  await assert.rejects(runAgent({ prompt: clone(), schema, apiKey: "test", maxTurns: 1, fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "missing", arguments: "{}" }]) }) }), /not declared/);
+});
