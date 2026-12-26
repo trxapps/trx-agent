@@ -1,0 +1,102 @@
+
+{
+  "schema": "openai-aligned-prompt-structure",
+  "version": "1.0.0",
+  "metadata": {},
+  "instructions": {
+    "role": null,
+    "persona": null,
+    "responsibility": [],
+    "task": null,
+    "objectives": [],
+    "priorities": [],
+    "behavior": [],
+    "decision_rules": [],
+    "execution_rules": []
+  },
+  "context": {
+    "background": null,
+    "domain": null,
+    "scenario": null,
+    "audience": null,
+    "purpose": null,
+    "assumptions": [],
+    "additional_information": []
+  },
+  "input": {
+    "text": [],
+    "images": [],
+    "audio": [],
+    "video": [],
+    "files": [],
+    "structured_data": {},
+    "variables": {},
+    "references": []
+  },
+  "content": {
+    "subject": {
+      "main_subject": {},
+      "secondary_subject": [],
+      "identity": {},
+      "description": {},
+      "attributes": {},
+      "position": {},
+      "pose": {},
+      "interaction": {}
+    }
+  },
+  "visual_direction": {
+    "style": {},
+    "composition": {},
+    "geometry": {},
+    "environment": {},
+    "color": {},
+    "typography": {}
+  },
+  "execution": {
+    "lighting": {},
+    "camera": {},
+    "material": {},
+    "texture": {},
+    "rendering": {}
+  },
+  "control": {
+    "constraints": {
+      "must_include": [],
+      "must_exclude": [],
+      "must_preserve": [],
+      "must_not_change": []
+    },
+    "examples": {
+      "positive": [],
+      "negative": []
+    },
+    "consistency_rules": [],
+    "priority_rules": []
+  },
+  "tools": {
+    "available_tools": [],
+    "tool_selection": {},
+    "tool_instructions": {},
+    "permissions": {}
+  },
+  "output": {
+    "type": null,
+    "format": null,
+    "structure": {},
+    "language": null,
+    "resolution": null,
+    "aspect_ratio": null,
+    "dimensions": {},
+    "export_settings": {}
+  },
+  "evaluation": {
+    "validation_rules": [],
+    "quality_criteria": [],
+    "reference_compliance": [],
+    "constraint_compliance": [],
+    "error_detection": [],
+    "revision_rules": [],
+    "approval_status": null
+  }
+}
