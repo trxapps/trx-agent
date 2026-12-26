@@ -51,3 +51,24 @@ test("host integration runs GPT Runtime with no API key or model identifier", as
   assert.equal(result.status, "completed");
   assert.equal(result.output_text, "READY");
 });
+
+test("host adapter returns tool calls to the runtime for permission-checked execution", async () => {
+  const p = structuredClone(prompt);
+  p.tools.available_tools.push({
+    type: "function", name: "lookup", description: "Lookup",
+    parameters: { schema_uri: null, schema: { type: "object", properties: { sku: { type: "string" } }, required: ["sku"], additionalProperties: false } },
+    strict: true, permission: "read_only", approval_required: false
+  });
+  let hostTurns = 0;
+  let toolResult;
+  const adapter = new NativeModelAdapter(async ({ toolResults }) => {
+    hostTurns += 1;
+    if (hostTurns === 1) return { output_text: "", tool_calls: [{ id: "call-1", name: "lookup", arguments: { sku: "A1" } }] };
+    toolResult = toolResults[0].output;
+    return { output_text: "Product found", tool_calls: [] };
+  });
+  const result = await runAgent({ prompt: p, schema, modelAdapter: adapter, toolHandlers: { lookup: async ({ sku }) => ({ found: sku === "A1" }) } });
+  assert.equal(result.output_text, "Product found");
+  assert.deepEqual(JSON.parse(toolResult), { found: true });
+  assert.equal(result.turns, 2);
+});
