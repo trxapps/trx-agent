@@ -1,4 +1,3 @@
-import { ResponsesModelAdapter } from "./model-adapter.mjs";
 import { evaluateRuntimeResult, createRevisionPlan } from "./runtime-evaluation.mjs";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -68,7 +67,7 @@ function messageContent(text) {
 }
 
 export async function runAgent({
-  prompt, schema, modelAdapter, apiKey, fetchImpl, toolHandlers = {}, toolRegistry, approveToolCall,
+  prompt, schema, modelAdapter, toolHandlers = {}, toolRegistry, approveToolCall,
   outputSchema, maxTurns = 8, signal, conversationManager, sessionId, userInput,
   evaluate = true, qualityEvaluator
 } = {}) {
@@ -82,7 +81,7 @@ export async function runAgent({
   if (!Number.isInteger(maxTurns) || maxTurns < 1) throw new Error("maxTurns must be a positive integer.");
   if ((conversationManager && !sessionId) || (!conversationManager && sessionId)) throw new Error("conversationManager and sessionId must be supplied together.");
   const declarations = toolDeclarations(prompt);
-  const adapter = modelAdapter || (apiKey ? new ResponsesModelAdapter({ apiKey, fetchImpl }) : null);
+  const adapter = modelAdapter;
   if (!adapter || typeof adapter.execute !== "function") throw new Error("A ModelAdapter is required. Use NativeModelAdapter with a host-provided executor.");
   let initialInput = null;
   let session = conversationManager ? conversationManager.get(sessionId) : null;
@@ -129,11 +128,10 @@ export async function runAgent({
         if (!evaluationResult.passed) revisionPlan = createRevisionPlan(prompt, evaluationResult);
       }
       if (conversationManager) {
-        if (session.messages.length) {
+        if (userInput) {
           conversationManager.append(sessionId, { role: "user", content: userInput });
-        } else {
-          conversationManager.append(sessionId, { role: "user", content: userInput || JSON.stringify(prompt.input) });
-          if (userInput) conversationManager.append(sessionId, { role: "user", content: userInput });
+        } else if (!session.messages.length) {
+          conversationManager.append(sessionId, { role: "user", content: JSON.stringify(prompt.input) });
         }
         conversationManager.append(sessionId, { role: "assistant", content: output_text });
       }
