@@ -44,11 +44,23 @@ test("requires approval before executing write or external-side-effect tools", a
   const result = await runAgent({ prompt: p, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "call_1", name: "publish", arguments: "{}" }]) }), toolHandlers: { publish: async () => "published" } });
   assert.equal(result.status, "approval_required");
   assert.equal(result.pending_approvals[0].tool, "publish");
+  let executed = false;
+  const approved = await runAgent({ prompt: p, schema, apiKey: "test", approveToolCall: async () => true, fetchImpl: async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (!body.previous_response_id) return { ok: true, json: async () => response([{ type: "function_call", call_id: "call_1", name: "publish", arguments: "{}" }]) };
+    assert.equal(body.input[0].output, "published");
+    return { ok: true, json: async () => response([{ type: "message", content: [{ type: "output_text", text: "Done" }] }], "resp_2") };
+  }, toolHandlers: { publish: async () => { executed = true; return "published"; } } });
+  assert.equal(executed, true);
+  assert.equal(approved.output_text, "Done");
 });
 
 test("rejects unregistered tools, malformed arguments, and turn-limit loops", async () => {
   const p = clone();
   p.tools.available_tools.push({ type: "function", name: "lookup", description: "Lookup", parameters: { schema_uri: null, schema: { type: "object", properties: {}, required: [], additionalProperties: false } }, strict: true, permission: "read_only", approval_required: false });
   await assert.rejects(runAgent({ prompt: p, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{}" }]) }) }), /No local handler/);
-  await assert.rejects(runAgent({ prompt: clone(), schema, apiKey: "test", maxTurns: 1, fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "missing", arguments: "{}" }]) }) }), /not declared/);
+  const malformed = clone();
+  malformed.tools.available_tools.push({ type: "function", name: "lookup", description: "Lookup", parameters: { schema_uri: null, schema: { type: "object", properties: { sku: { type: "string" } }, required: ["sku"], additionalProperties: false } }, strict: true, permission: "read_only", approval_required: false });
+  await assert.rejects(runAgent({ prompt: malformed, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{\\"wrong\\":true}" }]) }) }), /failed schema validation/);
+  await assert.rejects(runAgent({ prompt: malformed, schema, apiKey: "test", maxTurns: 1, fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{\\"sku\\":\\"A\\"}" }]) }) }), /exceeded maxTurns/);
 });
