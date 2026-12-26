@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NativeModelAdapter, ModelAdapter } from "../src/model-adapter.mjs";
+import { runAgent } from "../src/gpt-runtime.mjs";
+import { readFileSync } from "node:fs";
+const prompt = JSON.parse(readFileSync(new URL("../examples/minimal-prompt.json", import.meta.url), "utf8"));
+const schema = JSON.parse(readFileSync(new URL("../agent-schema.json", import.meta.url), "utf8"));
 
 test("native adapter delegates model execution to the host without API credentials", async () => {
   const adapter = new NativeModelAdapter(async (request) => {
@@ -33,4 +37,17 @@ test("native adapter requires a host executor and rejects malformed host respons
 
 test("ModelAdapter defines the adapter execution boundary", async () => {
   await assert.rejects(new ModelAdapter().execute({}), /must implement execute/);
+});
+
+test("host integration runs GPT Runtime with no API key or model identifier", async () => {
+  const nativePrompt = structuredClone(prompt);
+  nativePrompt.openai.model = null;
+  nativePrompt.openai.api = "not_selected";
+  const adapter = new NativeModelAdapter(async ({ prompt: received }) => {
+    assert.equal(received.openai.model, null);
+    return { status: "completed", output_text: "READY" };
+  });
+  const result = await runAgent({ prompt: nativePrompt, schema, modelAdapter: adapter });
+  assert.equal(result.status, "completed");
+  assert.equal(result.output_text, "READY");
 });
