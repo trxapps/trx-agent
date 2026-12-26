@@ -31,7 +31,7 @@ export class NativeModelAdapter extends ModelAdapter {
         arguments: typeof call.arguments === "string" ? call.arguments : JSON.stringify(call.arguments ?? {})
       });
     }
-    return { id: result.id || null, status: result.status || "completed", output, host: result };
+    return { id: result.id || null, status: result.status || "completed", output, output_text: result.output_text, host: result };
   }
 }
 
