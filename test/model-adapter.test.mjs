@@ -56,7 +56,7 @@ test("host adapter returns tool calls to the runtime for permission-checked exec
   const p = structuredClone(prompt);
   p.tools.available_tools.push({
     type: "function", name: "lookup", description: "Lookup",
-    parameters: { schema_uri: null, schema: { type: "object", properties: { sku: { type: "string" } }, required: ["sku"], additionalProperties: false } },
+    parameters: { schema_uri: null, schema: JSON.stringify({ type: "object", properties: { sku: { type: "string" } }, required: ["sku"], additionalProperties: false }) },
     strict: true, permission: "read_only", approval_required: false
   });
   let hostTurns = 0;
