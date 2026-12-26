@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/final-agent-schema
+      - feature/gpt-runtime-v1
   pull_request:
     branches:
       - main
