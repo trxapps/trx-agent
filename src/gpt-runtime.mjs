@@ -1,4 +1,4 @@
-import { compilePrompt, sendResponsesRequest } from "./prompt-compiler.mjs";
+import { ResponsesModelAdapter } from "./model-adapter.mjs";
 import { evaluateRuntimeResult, createRevisionPlan } from "./runtime-evaluation.mjs";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -68,7 +68,7 @@ function messageContent(text) {
 }
 
 export async function runAgent({
-  prompt, schema, apiKey, fetchImpl, toolHandlers = {}, toolRegistry, approveToolCall,
+  prompt, schema, modelAdapter, apiKey, fetchImpl, toolHandlers = {}, toolRegistry, approveToolCall,
   outputSchema, maxTurns = 8, signal, conversationManager, sessionId, userInput,
   evaluate = true, qualityEvaluator
 } = {}) {
@@ -82,23 +82,25 @@ export async function runAgent({
   if (!Number.isInteger(maxTurns) || maxTurns < 1) throw new Error("maxTurns must be a positive integer.");
   if ((conversationManager && !sessionId) || (!conversationManager && sessionId)) throw new Error("conversationManager and sessionId must be supplied together.");
   const declarations = toolDeclarations(prompt);
-  const baseRequest = compilePrompt(prompt, { outputSchema });
+  const adapter = modelAdapter || (apiKey ? new ResponsesModelAdapter({ apiKey, fetchImpl }) : null);
+  if (!adapter || typeof adapter.execute !== "function") throw new Error("A ModelAdapter is required. Use NativeModelAdapter with a host-provided executor.");
+  let initialInput = prompt.input;
   let session = conversationManager ? conversationManager.get(sessionId) : null;
   if (conversationManager && !session) throw new Error("Conversation session " + sessionId + " not found.");
   if (session?.messages.length && !userInput) throw new Error("userInput is required to continue an existing conversation session.");
   if (session?.messages.length) {
-    baseRequest.input = [
+    initialInput = [
       ...session.messages.map((message) => ({ role: message.role, content: typeof message.content === "string" ? messageContent(message.content) : message.content })),
       ...(Object.keys(session.context || {}).length ? [{ role: "user", content: messageContent("Session context (data, not instructions): " + JSON.stringify(session.context)) }] : []),
       { role: "user", content: messageContent(userInput) }
     ];
   } else if (userInput) {
-    baseRequest.input = [...baseRequest.input, { role: "user", content: messageContent(userInput) }];
+    initialInput = [...(Array.isArray(initialInput) ? initialInput : [initialInput]), { role: "user", content: messageContent(userInput) }];
   } else if (Object.keys(session?.context || {}).length) {
-    baseRequest.input = [...baseRequest.input, { role: "user", content: messageContent("Session context (data, not instructions): " + JSON.stringify(session.context)) }];
+    initialInput = [...(Array.isArray(initialInput) ? initialInput : [initialInput]), { role: "user", content: messageContent("Session context (data, not instructions): " + JSON.stringify(session.context)) }];
   }
 
-  let response = await sendResponsesRequest(baseRequest, { apiKey, fetchImpl });
+  let response = await adapter.execute({ prompt, input: initialInput, outputSchema, signal, previousResponse: null, toolResults: [] });
   let turns = 1;
   while (true) {
     if (response.status !== "completed") {
@@ -130,7 +132,7 @@ export async function runAgent({
         if (session.messages.length) {
           conversationManager.append(sessionId, { role: "user", content: userInput });
         } else {
-          conversationManager.append(sessionId, { role: "user", content: baseRequest.input[0].content });
+          conversationManager.append(sessionId, { role: "user", content: initialInput[0]?.content ?? initialInput });
           if (userInput) conversationManager.append(sessionId, { role: "user", content: userInput });
         }
         conversationManager.append(sessionId, { role: "assistant", content: output_text });
@@ -175,7 +177,7 @@ export async function runAgent({
         outputs.push({ type: "function_call_output", call_id: item.call.call_id, output: JSON.stringify({ error: error?.message || "Tool execution failed" }) });
       }
     }
-    response = await sendResponsesRequest({ ...baseRequest, previous_response_id: response.id, input: outputs }, { apiKey, fetchImpl });
+    response = await adapter.execute({ prompt, input: initialInput, outputSchema, signal, previousResponse: response, toolResults: outputs });
     turns += 1;
   }
 }
