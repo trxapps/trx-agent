@@ -10,6 +10,10 @@ Internal prompt contract version: **2.0.0**.
 - `rules.json`: validation, safety, and API compatibility rules.
 - `workflows.json`: create, understand, audit, and revise workflows.
 - `src/prompt-compiler.mjs`: Responses API compiler and optional HTTP transport.
+- `src/gpt-runtime.mjs`: validated GPT execution and function-call loop.
+- `src/conversation-manager.mjs`: in-memory session, history, context and expiry management.
+- `src/tool-registry.mjs`: explicit local and external adapter registry.
+- `src/runtime-evaluation.mjs`: deterministic checks and revision planning.
 - `test/`: offline tests.
 - `scripts/test-openai.mjs`: opt-in live API smoke test.
 
@@ -79,3 +83,27 @@ console.log(result.status, result.output_text);
 - This v1 runtime supports the compiler's existing text/image inputs and function/web-search configuration. Audio, video, generic file input, MCP, computer use, and image generation still need dedicated adapters.
 
 The runtime returns `{ status, response, output_text, turns }`; an approval pause additionally returns `pending_approvals`. A non-completed provider status is returned without being misreported as success.
+
+### Conversation sessions
+
+```js
+import { ConversationManager, runAgent } from "./src/index.mjs";
+const conversations = new ConversationManager({ maxMessages: 40, ttlMs: 86_400_000 });
+conversations.create({ id: "session-1", context: { workspace: "trx" } });
+await runAgent({ prompt, schema, apiKey: process.env.OPENAI_API_KEY, conversationManager: conversations, sessionId: "session-1" });
+await runAgent({ prompt, schema, apiKey: process.env.OPENAI_API_KEY, conversationManager: conversations, sessionId: "session-1", userInput: "Continue the task" });
+```
+
+ConversationManager v1 stores sessions in process memory only. Use an application-owned persistent adapter (database/Redis) for multi-instance or durable deployments; do not treat this in-memory store as durable storage.
+
+### Tool registry and evaluation
+
+Register only explicitly trusted handlers with names declared in the prompt. Local and external integrations use the same adapter boundary:
+
+```js
+import { ToolRegistry } from "./src/index.mjs";
+const tools = new ToolRegistry();
+tools.register("catalog.lookup", async ({ sku }) => catalogLookup(sku), { kind: "external", permission: "read_only" });
+```
+
+The runtime validates tool arguments, enforces the stricter permission between the prompt declaration and registry metadata, and asks for approval before configured side effects. Evaluation runs deterministic must-include/must-exclude/length checks. An optional `qualityEvaluator` callback can score declared criteria; failures create a revision plan, but never silently rewrite output or change the prompt. Human review remains explicit.
