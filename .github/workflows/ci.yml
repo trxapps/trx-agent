@@ -1,4 +1,5 @@
 name: GPT Runtime checks
+# Native-host integration tests run without provider credentials.
 
 on:
   push:
