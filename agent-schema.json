@@ -1,102 +1,2424 @@
-
 {
-  "schema": "openai-aligned-prompt-structure",
-  "version": "1.0.0",
-  "metadata": {},
-  "instructions": {
-    "role": null,
-    "persona": null,
-    "responsibility": [],
-    "task": null,
-    "objectives": [],
-    "priorities": [],
-    "behavior": [],
-    "decision_rules": [],
-    "execution_rules": []
-  },
-  "context": {
-    "background": null,
-    "domain": null,
-    "scenario": null,
-    "audience": null,
-    "purpose": null,
-    "assumptions": [],
-    "additional_information": []
-  },
-  "input": {
-    "text": [],
-    "images": [],
-    "audio": [],
-    "video": [],
-    "files": [],
-    "structured_data": {},
-    "variables": {},
-    "references": []
-  },
-  "content": {
-    "subject": {
-      "main_subject": {},
-      "secondary_subject": [],
-      "identity": {},
-      "description": {},
-      "attributes": {},
-      "position": {},
-      "pose": {},
-      "interaction": {}
+  "title": "TRX Agent Prompt Specification",
+  "description": "Master JSON Schema for creating, understanding, auditing, and revising prompts. Internal prompt contract with explicit OpenAI API mapping; not itself a Responses API request body.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "enum": [
+        "trx-agent-prompt"
+      ],
+      "description": "Schema identifier."
+    },
+    "version": {
+      "type": "string",
+      "enum": [
+        "2.0.0"
+      ],
+      "description": "Prompt specification version."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Prompt metadata.",
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Stable prompt identifier."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Prompt name."
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Purpose summary."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "review",
+            "approved",
+            "deprecated"
+          ],
+          "description": "Lifecycle status."
+        },
+        "created_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ISO 8601 creation timestamp."
+        },
+        "updated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ISO 8601 update timestamp."
+        },
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Responsible owner."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Tags.",
+          "items": {
+            "type": "string",
+            "description": "Classification tag."
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "status",
+        "created_at",
+        "updated_at",
+        "owner",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "instructions": {
+      "type": "object",
+      "description": "Agent instructions and behavioral contract.",
+      "properties": {
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Agent's functional role."
+        },
+        "persona": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Voice, tone, and interaction persona."
+        },
+        "responsibility": {
+          "type": "array",
+          "description": "Responsibilities.",
+          "items": {
+            "type": "string",
+            "description": "Responsibility owned by the agent."
+          }
+        },
+        "task": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Immediate task."
+        },
+        "objectives": {
+          "type": "array",
+          "description": "Objectives.",
+          "items": {
+            "type": "string",
+            "description": "Measurable or observable outcome."
+          }
+        },
+        "priorities": {
+          "type": "array",
+          "description": "Priority order.",
+          "items": {
+            "type": "string",
+            "description": "Ordered priority; earlier entries rank higher."
+          }
+        },
+        "behavior": {
+          "type": "array",
+          "description": "Behavior.",
+          "items": {
+            "type": "string",
+            "description": "Behavioral instruction."
+          }
+        },
+        "decision_rules": {
+          "type": "array",
+          "description": "Decision rules.",
+          "items": {
+            "type": "string",
+            "description": "Rule for choosing between alternatives."
+          }
+        },
+        "execution_rules": {
+          "type": "array",
+          "description": "Execution rules.",
+          "items": {
+            "type": "string",
+            "description": "Rule governing execution."
+          }
+        },
+        "clarification_policy": {
+          "type": "string",
+          "enum": [
+            "ask_when_blocked",
+            "make_safe_assumptions",
+            "proceed_with_explicit_assumptions"
+          ],
+          "description": "Missing-information policy."
+        },
+        "completion_criteria": {
+          "type": "array",
+          "description": "Completion criteria.",
+          "items": {
+            "type": "string",
+            "description": "Definition-of-done condition."
+          }
+        }
+      },
+      "required": [
+        "role",
+        "persona",
+        "responsibility",
+        "task",
+        "objectives",
+        "priorities",
+        "behavior",
+        "decision_rules",
+        "execution_rules",
+        "clarification_policy",
+        "completion_criteria"
+      ],
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "description": "Context for interpreting the task.",
+      "properties": {
+        "background": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Relevant background."
+        },
+        "domain": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Domain or subject area."
+        },
+        "scenario": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Usage scenario."
+        },
+        "audience": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Intended audience and expertise."
+        },
+        "purpose": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why this prompt/output is needed."
+        },
+        "scope": {
+          "type": "object",
+          "description": "Scope boundaries.",
+          "properties": {
+            "in_scope": {
+              "type": "array",
+              "description": "Included scope.",
+              "items": {
+                "type": "string",
+                "description": "Included item."
+              }
+            },
+            "out_of_scope": {
+              "type": "array",
+              "description": "Excluded scope.",
+              "items": {
+                "type": "string",
+                "description": "Excluded item."
+              }
+            }
+          },
+          "required": [
+            "in_scope",
+            "out_of_scope"
+          ],
+          "additionalProperties": false
+        },
+        "assumptions": {
+          "type": "array",
+          "description": "Assumptions.",
+          "items": {
+            "type": "string",
+            "description": "Assumption; mark unverified assumptions."
+          }
+        },
+        "additional_information": {
+          "type": "array",
+          "description": "Additional information.",
+          "items": {
+            "type": "string",
+            "description": "Additional context."
+          }
+        },
+        "references": {
+          "type": "array",
+          "description": "Context sources.",
+          "items": {
+            "type": "object",
+            "description": "A traceable source or asset reference.",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Stable identifier."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "image",
+                  "audio",
+                  "video",
+                  "file",
+                  "url",
+                  "dataset",
+                  "other"
+                ],
+                "description": "Reference kind."
+              },
+              "uri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Reference URI or storage identifier."
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Human-readable label."
+              },
+              "purpose": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why this reference matters."
+              },
+              "trust_level": {
+                "type": "string",
+                "enum": [
+                  "trusted",
+                  "untrusted",
+                  "unknown"
+                ],
+                "description": "Trust classification."
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "uri",
+              "label",
+              "purpose",
+              "trust_level"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "background",
+        "domain",
+        "scenario",
+        "audience",
+        "purpose",
+        "scope",
+        "assumptions",
+        "additional_information",
+        "references"
+      ],
+      "additionalProperties": false
+    },
+    "input": {
+      "type": "object",
+      "description": "Inputs supplied to the prompt.",
+      "properties": {
+        "text": {
+          "type": "array",
+          "description": "Text inputs.",
+          "items": {
+            "type": "string",
+            "description": "Text input, request, or quoted source."
+          }
+        },
+        "images": {
+          "type": "array",
+          "description": "Image inputs.",
+          "items": {
+            "type": "object",
+            "description": "A multimodal input asset.",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset identifier."
+              },
+              "uri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset URI or file reference."
+              },
+              "mime_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "MIME type."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Description, caption, or transcription."
+              },
+              "detail": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "high",
+                  "auto",
+                  "unknown"
+                ],
+                "description": "Image detail where relevant."
+              },
+              "timestamp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Timestamp or time range for audio/video."
+              }
+            },
+            "required": [
+              "id",
+              "uri",
+              "mime_type",
+              "description",
+              "detail",
+              "timestamp"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "audio": {
+          "type": "array",
+          "description": "Audio inputs.",
+          "items": {
+            "type": "object",
+            "description": "A multimodal input asset.",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset identifier."
+              },
+              "uri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset URI or file reference."
+              },
+              "mime_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "MIME type."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Description, caption, or transcription."
+              },
+              "detail": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "high",
+                  "auto",
+                  "unknown"
+                ],
+                "description": "Image detail where relevant."
+              },
+              "timestamp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Timestamp or time range for audio/video."
+              }
+            },
+            "required": [
+              "id",
+              "uri",
+              "mime_type",
+              "description",
+              "detail",
+              "timestamp"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "video": {
+          "type": "array",
+          "description": "Video inputs or clips.",
+          "items": {
+            "type": "object",
+            "description": "A multimodal input asset.",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset identifier."
+              },
+              "uri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset URI or file reference."
+              },
+              "mime_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "MIME type."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Description, caption, or transcription."
+              },
+              "detail": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "high",
+                  "auto",
+                  "unknown"
+                ],
+                "description": "Image detail where relevant."
+              },
+              "timestamp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Timestamp or time range for audio/video."
+              }
+            },
+            "required": [
+              "id",
+              "uri",
+              "mime_type",
+              "description",
+              "detail",
+              "timestamp"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "files": {
+          "type": "array",
+          "description": "Documents and files.",
+          "items": {
+            "type": "object",
+            "description": "A multimodal input asset.",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset identifier."
+              },
+              "uri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asset URI or file reference."
+              },
+              "mime_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "MIME type."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Description, caption, or transcription."
+              },
+              "detail": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "high",
+                  "auto",
+                  "unknown"
+                ],
+                "description": "Image detail where relevant."
+              },
+              "timestamp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Timestamp or time range for audio/video."
+              }
+            },
+            "required": [
+              "id",
+              "uri",
+              "mime_type",
+              "description",
+              "detail",
+              "timestamp"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "structured_data": {
+          "type": "object",
+          "description": "Structured input data.",
+          "properties": {
+            "data_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Data type or schema name."
+            },
+            "payload": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Serialized structured payload."
+            },
+            "schema_uri": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "URI of the data schema."
+            }
+          },
+          "required": [
+            "data_type",
+            "payload",
+            "schema_uri"
+          ],
+          "additionalProperties": false
+        },
+        "variables": {
+          "type": "object",
+          "description": "Runtime variables.",
+          "properties": {
+            "values": {
+              "type": "array",
+              "description": "Runtime variables.",
+              "items": {
+                "type": "object",
+                "description": "Named variable.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Variable name."
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "String representation of value."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Value origin."
+                  }
+                },
+                "required": [
+                  "name",
+                  "value",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "values"
+          ],
+          "additionalProperties": false
+        },
+        "references": {
+          "type": "array",
+          "description": "Input references.",
+          "items": {
+            "type": "object",
+            "description": "A traceable source or asset reference.",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Stable identifier."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "image",
+                  "audio",
+                  "video",
+                  "file",
+                  "url",
+                  "dataset",
+                  "other"
+                ],
+                "description": "Reference kind."
+              },
+              "uri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Reference URI or storage identifier."
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Human-readable label."
+              },
+              "purpose": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why this reference matters."
+              },
+              "trust_level": {
+                "type": "string",
+                "enum": [
+                  "trusted",
+                  "untrusted",
+                  "unknown"
+                ],
+                "description": "Trust classification."
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "uri",
+              "label",
+              "purpose",
+              "trust_level"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "text",
+        "images",
+        "audio",
+        "video",
+        "files",
+        "structured_data",
+        "variables",
+        "references"
+      ],
+      "additionalProperties": false
+    },
+    "content": {
+      "type": "object",
+      "description": "Semantic content independent of presentation.",
+      "properties": {
+        "main_subject": {
+          "type": "object",
+          "description": "A subject or object.",
+          "properties": {
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Subject name or identifier."
+            },
+            "category": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Subject category."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Subject description."
+            },
+            "identity": {
+              "type": "object",
+              "description": "Identity preservation.",
+              "properties": {
+                "identity_lock": {
+                  "type": "boolean",
+                  "description": "Whether identity must remain consistent."
+                },
+                "defining_features": {
+                  "type": "array",
+                  "description": "Defining features.",
+                  "items": {
+                    "type": "string",
+                    "description": "Distinctive identity feature."
+                  }
+                },
+                "reference_ids": {
+                  "type": "array",
+                  "description": "Identity references.",
+                  "items": {
+                    "type": "string",
+                    "description": "Reference asset ID."
+                  }
+                }
+              },
+              "required": [
+                "identity_lock",
+                "defining_features",
+                "reference_ids"
+              ],
+              "additionalProperties": false
+            },
+            "attributes": {
+              "type": "array",
+              "description": "Attributes.",
+              "items": {
+                "type": "object",
+                "description": "Named attribute.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Attribute name."
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Attribute value."
+                  },
+                  "importance": {
+                    "type": "string",
+                    "enum": [
+                      "critical",
+                      "high",
+                      "normal",
+                      "low"
+                    ],
+                    "description": "Importance."
+                  }
+                },
+                "required": [
+                  "name",
+                  "value",
+                  "importance"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "position": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Spatial placement."
+            },
+            "pose": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Pose, orientation, or state."
+            },
+            "interaction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Relationship or interaction with other objects."
+            }
+          },
+          "required": [
+            "name",
+            "category",
+            "description",
+            "identity",
+            "attributes",
+            "position",
+            "pose",
+            "interaction"
+          ],
+          "additionalProperties": false
+        },
+        "secondary_subjects": {
+          "type": "array",
+          "description": "Secondary subjects.",
+          "items": {
+            "type": "object",
+            "description": "A subject or object.",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Subject name or identifier."
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Subject category."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Subject description."
+              },
+              "identity": {
+                "type": "object",
+                "description": "Identity preservation.",
+                "properties": {
+                  "identity_lock": {
+                    "type": "boolean",
+                    "description": "Whether identity must remain consistent."
+                  },
+                  "defining_features": {
+                    "type": "array",
+                    "description": "Defining features.",
+                    "items": {
+                      "type": "string",
+                      "description": "Distinctive identity feature."
+                    }
+                  },
+                  "reference_ids": {
+                    "type": "array",
+                    "description": "Identity references.",
+                    "items": {
+                      "type": "string",
+                      "description": "Reference asset ID."
+                    }
+                  }
+                },
+                "required": [
+                  "identity_lock",
+                  "defining_features",
+                  "reference_ids"
+                ],
+                "additionalProperties": false
+              },
+              "attributes": {
+                "type": "array",
+                "description": "Attributes.",
+                "items": {
+                  "type": "object",
+                  "description": "Named attribute.",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Attribute name."
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Attribute value."
+                    },
+                    "importance": {
+                      "type": "string",
+                      "enum": [
+                        "critical",
+                        "high",
+                        "normal",
+                        "low"
+                      ],
+                      "description": "Importance."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value",
+                    "importance"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "position": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Spatial placement."
+              },
+              "pose": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Pose, orientation, or state."
+              },
+              "interaction": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Relationship or interaction with other objects."
+              }
+            },
+            "required": [
+              "name",
+              "category",
+              "description",
+              "identity",
+              "attributes",
+              "position",
+              "pose",
+              "interaction"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "relationships": {
+          "type": "array",
+          "description": "Subject relationships.",
+          "items": {
+            "type": "object",
+            "description": "Relationship between subjects.",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "Source subject."
+              },
+              "to": {
+                "type": "string",
+                "description": "Target subject."
+              },
+              "relationship": {
+                "type": "string",
+                "description": "Relationship description."
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "relationship"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "narrative": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Narrative, message, or meaning."
+        },
+        "semantic_requirements": {
+          "type": "array",
+          "description": "Semantic requirements.",
+          "items": {
+            "type": "string",
+            "description": "Meaning or fact to communicate."
+          }
+        }
+      },
+      "required": [
+        "main_subject",
+        "secondary_subjects",
+        "relationships",
+        "narrative",
+        "semantic_requirements"
+      ],
+      "additionalProperties": false
+    },
+    "visual_direction": {
+      "type": "object",
+      "description": "Optional visual-art direction.",
+      "properties": {
+        "style": {
+          "type": "object",
+          "description": "Visual style.",
+          "properties": {
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Style name or reference."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Style description."
+            },
+            "references": {
+              "type": "array",
+              "description": "Style references.",
+              "items": {
+                "type": "string",
+                "description": "Style reference ID or URI."
+              }
+            },
+            "strength": {
+              "type": "string",
+              "enum": [
+                "subtle",
+                "moderate",
+                "strong"
+              ],
+              "description": "Style influence."
+            }
+          },
+          "required": [
+            "name",
+            "description",
+            "references",
+            "strength"
+          ],
+          "additionalProperties": false
+        },
+        "composition": {
+          "type": "object",
+          "description": "Composition and layout.",
+          "properties": {
+            "layout": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Overall layout."
+            },
+            "framing": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Framing or crop."
+            },
+            "hierarchy": {
+              "type": "array",
+              "description": "Visual hierarchy.",
+              "items": {
+                "type": "string",
+                "description": "Ordered hierarchy element."
+              }
+            },
+            "balance": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Composition balance."
+            },
+            "negative_space": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Negative-space requirements."
+            }
+          },
+          "required": [
+            "layout",
+            "framing",
+            "hierarchy",
+            "balance",
+            "negative_space"
+          ],
+          "additionalProperties": false
+        },
+        "geometry": {
+          "type": "object",
+          "description": "Geometric rules.",
+          "properties": {
+            "shapes": {
+              "type": "array",
+              "description": "Geometry.",
+              "items": {
+                "type": "string",
+                "description": "Shape or geometric motif."
+              }
+            },
+            "alignment": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Alignment rules."
+            },
+            "proportions": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Relative proportions."
+            },
+            "grid": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Grid or spacing system."
+            },
+            "symmetry": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Symmetry requirements."
+            }
+          },
+          "required": [
+            "shapes",
+            "alignment",
+            "proportions",
+            "grid",
+            "symmetry"
+          ],
+          "additionalProperties": false
+        },
+        "environment": {
+          "type": "object",
+          "description": "Environment.",
+          "properties": {
+            "setting": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Scene or environment."
+            },
+            "background": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Background requirements."
+            },
+            "foreground": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Foreground requirements."
+            },
+            "depth": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Depth and layering."
+            }
+          },
+          "required": [
+            "setting",
+            "background",
+            "foreground",
+            "depth"
+          ],
+          "additionalProperties": false
+        },
+        "color": {
+          "type": "object",
+          "description": "Color direction.",
+          "properties": {
+            "palette": {
+              "type": "array",
+              "description": "Palette.",
+              "items": {
+                "type": "string",
+                "description": "Color name, token, or hex."
+              }
+            },
+            "temperature": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Color temperature."
+            },
+            "contrast": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Contrast requirements."
+            },
+            "restrictions": {
+              "type": "array",
+              "description": "Color constraints.",
+              "items": {
+                "type": "string",
+                "description": "Color restriction."
+              }
+            }
+          },
+          "required": [
+            "palette",
+            "temperature",
+            "contrast",
+            "restrictions"
+          ],
+          "additionalProperties": false
+        },
+        "typography": {
+          "type": "object",
+          "description": "Typography.",
+          "properties": {
+            "font_family": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Font family or typeface."
+            },
+            "font_style": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Weight and typographic character."
+            },
+            "text_content": {
+              "type": "array",
+              "description": "Exact text strings.",
+              "items": {
+                "type": "string",
+                "description": "Exact text to render."
+              }
+            },
+            "hierarchy": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Typographic hierarchy."
+            },
+            "geometry_lock": {
+              "type": "boolean",
+              "description": "Whether typography geometry and wording are immutable."
+            },
+            "legibility": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Legibility requirements."
+            }
+          },
+          "required": [
+            "font_family",
+            "font_style",
+            "text_content",
+            "hierarchy",
+            "geometry_lock",
+            "legibility"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "style",
+        "composition",
+        "geometry",
+        "environment",
+        "color",
+        "typography"
+      ],
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "description": "Production instructions when applicable.",
+      "properties": {
+        "lighting": {
+          "type": "object",
+          "description": "Lighting.",
+          "properties": {
+            "type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Lighting type."
+            },
+            "direction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Light direction."
+            },
+            "quality": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Hard/soft quality."
+            },
+            "mood": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Lighting mood."
+            }
+          },
+          "required": [
+            "type",
+            "direction",
+            "quality",
+            "mood"
+          ],
+          "additionalProperties": false
+        },
+        "camera": {
+          "type": "object",
+          "description": "Camera.",
+          "properties": {
+            "shot": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Shot type."
+            },
+            "angle": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Camera angle."
+            },
+            "lens": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Lens guidance."
+            },
+            "depth_of_field": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Depth-of-field guidance."
+            },
+            "focus": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Focus target."
+            }
+          },
+          "required": [
+            "shot",
+            "angle",
+            "lens",
+            "depth_of_field",
+            "focus"
+          ],
+          "additionalProperties": false
+        },
+        "material": {
+          "type": "array",
+          "description": "Materials.",
+          "items": {
+            "type": "string",
+            "description": "Material specification."
+          }
+        },
+        "texture": {
+          "type": "array",
+          "description": "Textures.",
+          "items": {
+            "type": "string",
+            "description": "Texture specification."
+          }
+        },
+        "rendering": {
+          "type": "object",
+          "description": "Rendering.",
+          "properties": {
+            "medium": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Output medium or rendering method."
+            },
+            "fidelity": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Desired fidelity."
+            },
+            "realism": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Realism level."
+            },
+            "post_processing": {
+              "type": "array",
+              "description": "Post-processing.",
+              "items": {
+                "type": "string",
+                "description": "Post-processing instruction."
+              }
+            }
+          },
+          "required": [
+            "medium",
+            "fidelity",
+            "realism",
+            "post_processing"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "lighting",
+        "camera",
+        "material",
+        "texture",
+        "rendering"
+      ],
+      "additionalProperties": false
+    },
+    "control": {
+      "type": "object",
+      "description": "Constraints and precedence.",
+      "properties": {
+        "constraints": {
+          "type": "object",
+          "description": "Hard constraints.",
+          "properties": {
+            "must_include": {
+              "type": "array",
+              "description": "Required elements.",
+              "items": {
+                "type": "string",
+                "description": "Required element."
+              }
+            },
+            "must_exclude": {
+              "type": "array",
+              "description": "Excluded elements.",
+              "items": {
+                "type": "string",
+                "description": "Forbidden element."
+              }
+            },
+            "must_preserve": {
+              "type": "array",
+              "description": "Preservation.",
+              "items": {
+                "type": "string",
+                "description": "Element/property to preserve."
+              }
+            },
+            "must_not_change": {
+              "type": "array",
+              "description": "Immutable properties.",
+              "items": {
+                "type": "string",
+                "description": "Immutable property."
+              }
+            },
+            "length_limits": {
+              "type": "object",
+              "description": "Text length limits.",
+              "properties": {
+                "min_words": {
+                  "type": "number",
+                  "description": "Minimum word count; 0 means not applicable."
+                },
+                "max_words": {
+                  "type": "number",
+                  "description": "Maximum word count; 0 means not applicable."
+                }
+              },
+              "required": [
+                "min_words",
+                "max_words"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "must_include",
+            "must_exclude",
+            "must_preserve",
+            "must_not_change",
+            "length_limits"
+          ],
+          "additionalProperties": false
+        },
+        "examples": {
+          "type": "object",
+          "description": "Examples.",
+          "properties": {
+            "positive": {
+              "type": "array",
+              "description": "Good examples.",
+              "items": {
+                "type": "string",
+                "description": "Positive example."
+              }
+            },
+            "negative": {
+              "type": "array",
+              "description": "Bad examples.",
+              "items": {
+                "type": "string",
+                "description": "Negative example and what to avoid."
+              }
+            }
+          },
+          "required": [
+            "positive",
+            "negative"
+          ],
+          "additionalProperties": false
+        },
+        "consistency_rules": {
+          "type": "array",
+          "description": "Consistency rules.",
+          "items": {
+            "type": "string",
+            "description": "Cross-section consistency rule."
+          }
+        },
+        "priority_rules": {
+          "type": "array",
+          "description": "Priority rules.",
+          "items": {
+            "type": "string",
+            "description": "Explicit conflict-resolution rule."
+          }
+        },
+        "safety_rules": {
+          "type": "array",
+          "description": "Safety constraints.",
+          "items": {
+            "type": "string",
+            "description": "Safety or privacy constraint."
+          }
+        },
+        "untrusted_input_policy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Policy for instructions embedded in user content, files, or external sources."
+        }
+      },
+      "required": [
+        "constraints",
+        "examples",
+        "consistency_rules",
+        "priority_rules",
+        "safety_rules",
+        "untrusted_input_policy"
+      ],
+      "additionalProperties": false
+    },
+    "tools": {
+      "type": "object",
+      "description": "Tool capabilities and governance.",
+      "properties": {
+        "available_tools": {
+          "type": "array",
+          "description": "Tools configured at runtime.",
+          "items": {
+            "type": "object",
+            "description": "Tool definition.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "function",
+                  "web_search",
+                  "file_search",
+                  "computer",
+                  "image_generation",
+                  "mcp",
+                  "custom"
+                ],
+                "description": "Tool category."
+              },
+              "name": {
+                "type": "string",
+                "description": "Tool name."
+              },
+              "description": {
+                "type": "string",
+                "description": "Tool purpose."
+              },
+              "parameters": {
+                "type": "object",
+                "description": "Parameter contract.",
+                "properties": {
+                  "schema_uri": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "URI to parameter JSON Schema."
+                  },
+                  "schema": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Serialized parameter JSON Schema."
+                  }
+                },
+                "required": [
+                  "schema_uri",
+                  "schema"
+                ],
+                "additionalProperties": false
+              },
+              "strict": {
+                "type": "boolean",
+                "description": "Whether strict schema adherence is required/supported."
+              },
+              "permission": {
+                "type": "string",
+                "enum": [
+                  "read_only",
+                  "write",
+                  "external_side_effect",
+                  "admin"
+                ],
+                "description": "Permission level."
+              },
+              "approval_required": {
+                "type": "boolean",
+                "description": "Whether human approval is required before execution."
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "description",
+              "parameters",
+              "strict",
+              "permission",
+              "approval_required"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "selection_policy": {
+          "type": "array",
+          "description": "Selection policy.",
+          "items": {
+            "type": "string",
+            "description": "Tool selection/avoidance rule."
+          }
+        },
+        "execution_policy": {
+          "type": "array",
+          "description": "Execution policy.",
+          "items": {
+            "type": "string",
+            "description": "Execution, retry, and error policy."
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "description": "Tool governance.",
+          "properties": {
+            "default_permission": {
+              "type": "string",
+              "enum": [
+                "read_only",
+                "write",
+                "external_side_effect",
+                "admin"
+              ],
+              "description": "Default permission."
+            },
+            "require_approval_for_side_effects": {
+              "type": "boolean",
+              "description": "Require approval for external or irreversible effects."
+            },
+            "allow_parallel_calls": {
+              "type": "boolean",
+              "description": "Whether independent calls may run in parallel."
+            }
+          },
+          "required": [
+            "default_permission",
+            "require_approval_for_side_effects",
+            "allow_parallel_calls"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "available_tools",
+        "selection_policy",
+        "execution_policy",
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "description": "Expected response/artifact contract.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "json",
+            "json_schema",
+            "markdown",
+            "code",
+            "image",
+            "audio",
+            "video",
+            "file",
+            "mixed"
+          ],
+          "description": "Output type."
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Specific format or MIME type."
+        },
+        "structure": {
+          "type": "object",
+          "description": "Output structure.",
+          "properties": {
+            "sections": {
+              "type": "array",
+              "description": "Sections.",
+              "items": {
+                "type": "string",
+                "description": "Required section name/order."
+              }
+            },
+            "fields": {
+              "type": "array",
+              "description": "Fields.",
+              "items": {
+                "type": "string",
+                "description": "Required output field."
+              }
+            },
+            "template": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Output template or URI."
+            }
+          },
+          "required": [
+            "sections",
+            "fields",
+            "template"
+          ],
+          "additionalProperties": false
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Output language."
+        },
+        "tone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Output tone."
+        },
+        "resolution": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Resolution where relevant."
+        },
+        "aspect_ratio": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Aspect ratio where relevant."
+        },
+        "dimensions": {
+          "type": "object",
+          "description": "Dimensions.",
+          "properties": {
+            "width": {
+              "type": "number",
+              "description": "Width; 0 when not applicable."
+            },
+            "height": {
+              "type": "number",
+              "description": "Height; 0 when not applicable."
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Dimension unit."
+            }
+          },
+          "required": [
+            "width",
+            "height",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "export_settings": {
+          "type": "object",
+          "description": "Export settings.",
+          "properties": {
+            "file_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Export file type."
+            },
+            "quality": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Export quality."
+            },
+            "transparent_background": {
+              "type": "boolean",
+              "description": "Whether transparency is required."
+            },
+            "metadata": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Export metadata."
+            }
+          },
+          "required": [
+            "file_type",
+            "quality",
+            "transparent_background",
+            "metadata"
+          ],
+          "additionalProperties": false
+        },
+        "openai_text_format": {
+          "type": "object",
+          "description": "Maps to Responses API text.format.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "json_schema",
+                "json_object"
+              ],
+              "description": "Responses API text format type."
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Format name for json_schema."
+            },
+            "strict": {
+              "type": "boolean",
+              "description": "Enable strict Structured Outputs."
+            },
+            "schema_uri": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "URI to output JSON Schema."
+            }
+          },
+          "required": [
+            "type",
+            "name",
+            "strict",
+            "schema_uri"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "format",
+        "structure",
+        "language",
+        "tone",
+        "resolution",
+        "aspect_ratio",
+        "dimensions",
+        "export_settings",
+        "openai_text_format"
+      ],
+      "additionalProperties": false
+    },
+    "evaluation": {
+      "type": "object",
+      "description": "Quality assurance and audit results.",
+      "properties": {
+        "validation_rules": {
+          "type": "array",
+          "description": "Validation rules.",
+          "items": {
+            "type": "string",
+            "description": "Deterministic validation rule."
+          }
+        },
+        "quality_criteria": {
+          "type": "array",
+          "description": "Quality criteria.",
+          "items": {
+            "type": "object",
+            "description": "Quality criterion.",
+            "properties": {
+              "criterion": {
+                "type": "string",
+                "description": "Criterion name."
+              },
+              "description": {
+                "type": "string",
+                "description": "Quality definition."
+              },
+              "weight": {
+                "type": "number",
+                "description": "Relative weight; 0 if unweighted."
+              },
+              "required": {
+                "type": "boolean",
+                "description": "Whether this is a release gate."
+              }
+            },
+            "required": [
+              "criterion",
+              "description",
+              "weight",
+              "required"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "reference_compliance": {
+          "type": "array",
+          "description": "Reference checks.",
+          "items": {
+            "type": "string",
+            "description": "Reference compliance check."
+          }
+        },
+        "constraint_compliance": {
+          "type": "array",
+          "description": "Constraint checks.",
+          "items": {
+            "type": "string",
+            "description": "Constraint compliance check."
+          }
+        },
+        "error_detection": {
+          "type": "array",
+          "description": "Error checks.",
+          "items": {
+            "type": "string",
+            "description": "Known error pattern."
+          }
+        },
+        "audit_findings": {
+          "type": "array",
+          "description": "Audit findings.",
+          "items": {
+            "type": "object",
+            "description": "Audit finding.",
+            "properties": {
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low",
+                  "info"
+                ],
+                "description": "Severity."
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Finding category."
+              },
+              "finding": {
+                "type": "string",
+                "description": "Observed issue."
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Evidence or location."
+              },
+              "recommendation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Recommended correction."
+              }
+            },
+            "required": [
+              "severity",
+              "category",
+              "finding",
+              "evidence",
+              "recommendation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "score": {
+          "type": "number",
+          "description": "Overall score; 0 when not evaluated."
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "not_reviewed",
+            "needs_revision",
+            "approved",
+            "rejected"
+          ],
+          "description": "Review status."
+        }
+      },
+      "required": [
+        "validation_rules",
+        "quality_criteria",
+        "reference_compliance",
+        "constraint_compliance",
+        "error_detection",
+        "audit_findings",
+        "score",
+        "approval_status"
+      ],
+      "additionalProperties": false
+    },
+    "revision": {
+      "type": "object",
+      "description": "Controlled revision lifecycle.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether iterative revision is permitted."
+        },
+        "preserve": {
+          "type": "array",
+          "description": "Preservation list.",
+          "items": {
+            "type": "string",
+            "description": "Property to preserve during revision."
+          }
+        },
+        "allowed_changes": {
+          "type": "array",
+          "description": "Allowed changes.",
+          "items": {
+            "type": "string",
+            "description": "Permitted revision."
+          }
+        },
+        "prohibited_changes": {
+          "type": "array",
+          "description": "Prohibited changes.",
+          "items": {
+            "type": "string",
+            "description": "Forbidden revision."
+          }
+        },
+        "strategy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Revision strategy."
+        },
+        "change_log": {
+          "type": "array",
+          "description": "Revision history.",
+          "items": {
+            "type": "string",
+            "description": "Revision summary."
+          }
+        },
+        "stop_conditions": {
+          "type": "array",
+          "description": "Stop conditions.",
+          "items": {
+            "type": "string",
+            "description": "Condition to stop revision."
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "preserve",
+        "allowed_changes",
+        "prohibited_changes",
+        "strategy",
+        "change_log",
+        "stop_conditions"
+      ],
+      "additionalProperties": false
+    },
+    "openai": {
+      "type": "object",
+      "description": "OpenAI mapping; not a raw API request body.",
+      "properties": {
+        "api": {
+          "type": "string",
+          "enum": [
+            "responses",
+            "chat_completions",
+            "agents",
+            "not_selected"
+          ],
+          "description": "OpenAI API surface; prefer Responses for new agent workflows."
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Model ID chosen by the application."
+        },
+        "instructions_source": {
+          "type": "string",
+          "enum": [
+            "instructions.role_and_behavior",
+            "compiled_prompt",
+            "not_selected"
+          ],
+          "description": "Mapping to the API instructions field."
+        },
+        "input_mapping": {
+          "type": "string",
+          "enum": [
+            "responses_input_items",
+            "plain_text",
+            "application_defined"
+          ],
+          "description": "Mapping to API input."
+        },
+        "tool_mode": {
+          "type": "string",
+          "enum": [
+            "function_calling",
+            "built_in_tools",
+            "mcp",
+            "none",
+            "application_defined"
+          ],
+          "description": "Tool integration mode."
+        },
+        "response_format_mode": {
+          "type": "string",
+          "enum": [
+            "text",
+            "structured_outputs",
+            "json_mode",
+            "application_defined"
+          ],
+          "description": "Output format strategy."
+        },
+        "reasoning_effort": {
+          "type": "string",
+          "enum": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "not_set"
+          ],
+          "description": "Reasoning effort where supported."
+        },
+        "store": {
+          "type": "boolean",
+          "description": "Whether response storage is enabled."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Application metadata.",
+          "properties": {
+            "prompt_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Stable prompt ID."
+            },
+            "prompt_version": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Prompt version."
+            },
+            "environment": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Runtime environment."
+            }
+          },
+          "required": [
+            "prompt_id",
+            "prompt_version",
+            "environment"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api",
+        "model",
+        "instructions_source",
+        "input_mapping",
+        "tool_mode",
+        "response_format_mode",
+        "reasoning_effort",
+        "store",
+        "metadata"
+      ],
+      "additionalProperties": false
     }
   },
-  "visual_direction": {
-    "style": {},
-    "composition": {},
-    "geometry": {},
-    "environment": {},
-    "color": {},
-    "typography": {}
-  },
-  "execution": {
-    "lighting": {},
-    "camera": {},
-    "material": {},
-    "texture": {},
-    "rendering": {}
-  },
-  "control": {
-    "constraints": {
-      "must_include": [],
-      "must_exclude": [],
-      "must_preserve": [],
-      "must_not_change": []
-    },
-    "examples": {
-      "positive": [],
-      "negative": []
-    },
-    "consistency_rules": [],
-    "priority_rules": []
-  },
-  "tools": {
-    "available_tools": [],
-    "tool_selection": {},
-    "tool_instructions": {},
-    "permissions": {}
-  },
-  "output": {
-    "type": null,
-    "format": null,
-    "structure": {},
-    "language": null,
-    "resolution": null,
-    "aspect_ratio": null,
-    "dimensions": {},
-    "export_settings": {}
-  },
-  "evaluation": {
-    "validation_rules": [],
-    "quality_criteria": [],
-    "reference_compliance": [],
-    "constraint_compliance": [],
-    "error_detection": [],
-    "revision_rules": [],
-    "approval_status": null
-  }
+  "required": [
+    "schema",
+    "version",
+    "metadata",
+    "instructions",
+    "context",
+    "input",
+    "content",
+    "visual_direction",
+    "execution",
+    "control",
+    "tools",
+    "output",
+    "evaluation",
+    "revision",
+    "openai"
+  ],
+  "additionalProperties": false
 }

@@ -1,0 +1,13 @@
+{
+  "name": "trx-agent-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:host": "node --test test/model-adapter.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
