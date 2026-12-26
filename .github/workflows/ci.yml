@@ -1,0 +1,40 @@
+name: Prompt compiler checks
+
+on:
+  push:
+    branches:
+      - main
+      - feature/final-agent-schema
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      run_live_api_test:
+        description: Run a live OpenAI Responses API smoke test (requires repository secrets)
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  live-responses-api:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_api_test
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:openai
