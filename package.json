@@ -1,0 +1,11 @@
+{
+  "name": "trx-agent-prompt-compiler",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:openai": "node scripts/test-openai.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
