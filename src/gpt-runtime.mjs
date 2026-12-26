@@ -76,6 +76,9 @@ export async function runAgent({
       try { args = JSON.parse(call.arguments || "{}"); }
       catch { throw new Error("Function tool " + call.name + " returned malformed JSON arguments."); }
       if (!isObject(args)) throw new Error("Function tool " + call.name + " arguments must be a JSON object.");
+      const parameterSchema = typeof declaration.parameters.schema === "string" ? JSON.parse(declaration.parameters.schema) : declaration.parameters.schema;
+      const argumentErrors = validatePrompt(args, parameterSchema);
+      if (argumentErrors.length) throw new Error("Function tool " + call.name + " arguments failed schema validation: " + argumentErrors.slice(0, 5).join("; "));
       return { call, declaration, handler, args };
     });
 
