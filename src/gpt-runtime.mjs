@@ -55,7 +55,7 @@ function toolDeclarations(prompt) {
 }
 
 function permissionRank(permission) {
-  return ({ read_only: 0, write: 1, external_side_effect: 2 })[permission] ?? 2;
+  return ({ read_only: 0, write: 1, external_side_effect: 2 })[permission] ?? -1;
 }
 
 function requiresApproval(tool, prompt, registryTool) {
