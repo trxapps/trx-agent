@@ -62,7 +62,7 @@ test("rejects unregistered tools, malformed arguments, and turn-limit loops", as
   await assert.rejects(runAgent({ prompt: p, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{}" }]) }) }), /No local or registered adapter handler/);
   const malformed = clone();
   malformed.tools.available_tools.push({ type: "function", name: "lookup", description: "Lookup", parameters: { schema_uri: null, schema: JSON.stringify({ type: "object", properties: { sku: { type: "string" } }, required: ["sku"], additionalProperties: false }) }, strict: true, permission: "read_only", approval_required: false });
-  await assert.rejects(runAgent({ prompt: malformed, schema, apiKey: "test", fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{\"wrong\":true}" }]) }) }), /failed schema validation/);
+  await assert.rejects(runAgent({ prompt: malformed, schema, apiKey: "test", toolHandlers: { lookup: async () => "unused" }, fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{\"wrong\":true}" }]) }) }), /failed schema validation/);
   await assert.rejects(runAgent({ prompt: malformed, schema, apiKey: "test", maxTurns: 1, fetchImpl: async () => ({ ok: true, json: async () => response([{ type: "function_call", call_id: "c", name: "lookup", arguments: "{\"sku\":\"A\"}" }]) }) }), /exceeded maxTurns/);
 });
 
